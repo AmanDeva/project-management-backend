@@ -35,6 +35,47 @@ module.exports = function(io) {
     });
 
     /**
+     * @route   GET api/projects/:projectId
+     * @desc    Get a single project by ID
+     * @access  Private
+     */
+    router.get('/:projectId', auth, hasProjectAccess(), async (req, res) => {
+        try {
+            const project = await Project.findById(req.params.projectId).populate({
+                path: 'boards',
+                populate: {
+                    path: 'tasks',
+                    model: 'Task'
+                }
+            });
+
+            if (!project) {
+                return res.status(404).json({ msg: 'Project not found' });
+            }
+
+            res.json(project);
+        } catch (err) {
+            console.error(err.message);
+            res.status(500).send('Server Error');
+        }
+    });
+
+    /**
+     * @route   GET api/projects
+     * @desc    Get all projects for the logged-in user
+     * @access  Private
+     */
+    router.get('/', auth, async (req, res) => {
+        try {
+            const projects = await Project.find({ members: req.user.id });
+            res.json(projects);
+        } catch (err) {
+            console.error(err.message);
+            res.status(500).send('Server Error');
+        }
+    });
+
+    /**
      * @route   PUT api/projects/:projectId
      * @desc    Update a project (Only manager or admin)
      * @access  Private
